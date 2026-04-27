@@ -1,0 +1,36 @@
+--统计数据
+select max(purchase_frequency) as max_freq,avg(purchase_frequency) as avg_freq
+from user_personalized_features
+
+select max(Total_Spending) as max_toatal,avg(Total_Spending) as avg_tatal
+from user_personalized_features
+
+
+-- 用户细分：高消费、低消费、高频、低频用户数
+
+ SELECT 
+	User_id,
+    Purchase_Frequency, 
+    Total_Spending, 
+    Last_Login_Days_Ago, 
+    user_label,  -- 每个用户对应的标签
+    COUNT(User_id) OVER(PARTITION BY user_label) AS user_count  -- 每个标签下的用户数
+FROM (
+    SELECT 
+        User_id,
+        Purchase_Frequency, 
+        Total_Spending, 
+        Last_Login_Days_Ago,
+        CASE 
+            WHEN Purchase_Frequency > freq_num AND Total_Spending > total_num THEN 'Highfreq_HighSpend'
+            WHEN Purchase_Frequency > freq_num AND Total_Spending <= total_num THEN 'Highfreq_LowSpend'
+            WHEN Purchase_Frequency <= freq_num AND Total_Spending > total_num THEN 'Lowfreq_HighSpend'
+            ELSE 'Lowfreq_LowSpend'
+        END AS user_label
+    FROM (
+        SELECT *,
+            PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY Purchase_Frequency) OVER() AS freq_num,
+            PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY Total_Spending) OVER() AS total_num
+        FROM user_personalized_features
+    ) AS r
+) AS result;
